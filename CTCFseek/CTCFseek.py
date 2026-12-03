@@ -316,6 +316,7 @@ def main():
                         help='ATAC CPM bigWig of the target cell (bigwig/<cell>.atac.cpm.bw from 03_atac_bigwig.sh).')
     parser.add_argument('--threshold', type=float, default=None, help='Override the threshold stored in the model.')
     parser.add_argument('--batch-size', type=int, default=64)
+    parser.add_argument("-V", "--version",action="version",version="%(prog)s {}".format(__version__),help="Print version and exit")
     args = parser.parse_args()
     if args.input:
         predict(args.model, args.input, args.output, args.fasta, args.atac, args.threshold, args.batch_size)
