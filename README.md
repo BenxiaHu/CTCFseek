@@ -1,255 +1,96 @@
+# CTCFseek
 
-# Silencerseek
+CTCFseek predicts CTCF binding probabilities and CTCF ChIP-seq signal using genomic DNA, ATAC-seq accessibility and an embedded trainable CTCF motif scanner. The included checkpoint was trained on K562 (hg38).
 
-Silencerseek is a deep learning-based framework for predicting candidate transcriptional silencers from DNA sequences. Silencerseek employs a convolutional neural network with residual blocks (CNN-ResNet) to learn sequence features associated with silencer activity and distinguish candidate silencers from non-silencer sequences.
+## Installation
 
-Silencerseek provides a pretrained model and a user-friendly command-line interface for sequence-based silencer prediction.
-
-## 1. Installation
-
-### Requirements
-
-- Python >= 3.9
-- PyTorch >= 2.0
-- NumPy >= 1.21
-- Pandas >= 1.5
-
-### Install Silencerseek
-
-Clone the GitHub repository and install Silencerseek:
+Python 3.12+ is required. Install a PyTorch build appropriate for your CPU or GPU if necessary.
 
 ```bash
-git clone https://github.com/BenxiaHu/Silencerseek.git
-
-cd Silencerseek
-
+git clone https://github.com/BenxiaHu/CTCFseek.git
+cd CTCFseek
 python -m pip install .
+CTCFseek --help
+CTCFseek --version
 ```
 
-Alternatively, install Silencerseek in editable mode:
+The pretrained checkpoint is provided in `models/` in the repository. Keep its path available when running predictions. CPU and CUDA are supported; CUDA is selected automatically when available.
+
+## Input data
+
+- Reference genome: FASTA, with chromosome names matching the ATAC bigWig. pyfaidx can generate a FASTA index.
+- ATAC-seq: CPM normalization and bigWig format. 
+- BED: headerless, tab-delimited, zero-based half-open chromosome/start/end, optionally a region ID. Use valid reference coordinates.
+- Model: `models/CTCFseek_atac_motif_best_model.pt`. Motif weights are embedded; no external JASPAR file is needed at inference.
+
+## Predict selected regions
 
 ```bash
-python -m pip install -e .
+CTCFseek --model models/CTCFseek_atac_motif_best_model.pt \
+  --input examples/example_regions.bed --fasta /path/hg38.fa \
+  --atac /path/sample.atac.cpm.bw --output predictions.tsv
 ```
 
-Check the installation:
+Output columns: chrom, start, end, peakid, probability (maximum bin probability), prediction (thresholded region call), n_sites, site_positions (zero-based summit coordinates), max_pred_cpm. Bins overlapping region boundaries are included. Example coordinates are illustrative, not validated binding sites.
+
+## Predict chromosome-wide tracks
 
 ```bash
-Silencerseek --help
+CTCFseek --model models/CTCFseek_atac_motif_best_model.pt \
+  --chroms chr1,chr8,chr21 --fasta /path/hg38.fa \
+  --atac /path/sample.atac.cpm.bw --output results --batch-size 16
 ```
 
-Check the version:
+Use `--chroms all` for chr1–22 and chrX, or `--chroms test` for chr1, chr8, chr21. Outputs are `pred_ctcf_cpm_10bp.bw` and `pred_ctcf_sites.narrowPeak`. The bigWig omits zero intervals and merges adjacent equal values after rounding to two decimals. The narrowPeak signalValue contains maximum predicted probability; pValue and qValue are unavailable (-1). These are predictions, not experimental peak calls. Whole-chromosome inference may require substantial RAM and GPU memory; reduce batch size for GPU memory constraints.
 
-```bash
-Silencerseek --version
-```
+## CLI options
 
-Both `Silencerseek` and `silencerseek` can be used as command-line commands.
+`--model` and `--output` are required; choose exactly one of `--input` and `--chroms`. `--fasta` and `--atac` are required for genomic inference with the supplied checkpoint. `--threshold` overrides the checkpoint threshold (~0.578448); `--batch-size` defaults to 64. `-V` prints the version. Sequence-only TSV (ID and sequence, no header) requires a separately trained no-ATAC model, which is not included.
 
-## 2. Input data
+## Model architecture and performance
 
-Silencerseek requires a tab-separated text file (TSV) containing two columns without a header:
 
-- Column 1: Sequence ID
-- Column 2: DNA sequence
+## Model architecture
 
-For example:
-
-```text
-peak_1	ACGTACGTA.....CGTACGTACGT
-peak_2	TGCATGCAT.....GCATGCATGCA
-peak_3	ATGCGTACG.....TAGCTAGCTAG
-```
-
-The input DNA sequences are automatically:
-
-- Converted to uppercase.
-- Padded with N at the end if shorter than 200 bp.
-- Truncated to the first 200 bp if longer than 200 bp.
-- Converted into five-channel one-hot encoded arrays.
-
-The five input channels represent A, C, G, T, and N. Other nucleotide characters are encoded as N.
-
-For optimal consistency with the pretrained model, 200-bp DNA sequences are recommended.
-
-An example input file is available at:
-
-```text
-examples/example_sequences.tsv
-```
-
-## 3. Predict candidate silencers
-
-Silencerseek predicts candidate silencers using the pretrained CNN-ResNet model.
-
-### Basic usage
-
-```bash
-Silencerseek \
-    --model models/SilencerSeek_best_model.pth \
-    --input examples/example_sequences.tsv \
-    --output predictions.tsv
-```
-
-### Predict user-provided sequences
-
-```bash
-Silencerseek \
-    --model models/SilencerSeek_best_model.pth \
-    --input candidate_sequences.tsv \
-    --output silencer_predictions.tsv
-```
-
-Silencerseek automatically uses a CUDA-enabled GPU when available. Otherwise, predictions are performed on the CPU.
-
-The pretrained model is provided in the `models/` directory of the GitHub repository.
-
-## 4. Command-line options
-
-```text
-usage: Silencerseek [-h] --model MODEL
-                         --input INPUT
-                         --output OUTPUT
-                         [-V]
-```
-
-| Argument | Description | Required |
-| --- | --- | --- |
-| `--model` | Path to the pretrained PyTorch model (.pth) | Yes |
-| `--input` | Path to the input TSV file containing DNA sequences | Yes |
-| `--output` | Path to the output prediction file | Yes |
-| `-h`, `--help` | Show help information and exit | No |
-| `-V`, `--version` | Show the software version and exit | No |
-
-## 5. Output format
-
-Silencerseek generates a tab-separated output file containing four columns:
-
-| Column | Description |
-| --- | --- |
-| peakid | Input sequence ID |
-| fasta | Original DNA sequence converted to uppercase |
-| probability | Sigmoid-transformed silencer prediction score |
-| prediction | Binary silencer classification (0 or 1) |
-
-The prediction score ranges from 0 to 1.
-
-A classification threshold of 0.3786 is used:
-
-- 1: Predicted silencer (score >= 0.3786).
-- 0: Predicted non-silencer (score < 0.3786).
-
-Higher prediction scores indicate a stronger model-predicted likelihood of being a silencer. These scores are not necessarily calibrated probabilities or quantitative measurements of silencer activity.
-
-An example prediction file is available at:
-
-```text
-examples/example_predictions.tsv
-```
-
-The example sequences are provided for software demonstration and are not experimentally validated silencers.
-
-## 6. Model architecture
-
-Silencerseek uses a convolutional neural network with residual connections (CNN-ResNet) to extract sequence features associated with transcriptional silencers.
-
-The model takes a 200-bp DNA sequence as input. Each sequence is converted into a five-channel one-hot encoded matrix representing A, C, G, T, and N.
-
-The encoded sequences are processed through an initial convolutional layer, max-pooling, three residual blocks, and fully connected layers. The final output is transformed into a prediction score using a sigmoid function.
+CTCFseek integrates genomic DNA sequences, ATAC-seq 
+accessibility signals, and an embedded trainable CTCF 
+motif scanner to predict CTCF binding probabilities 
+and ChIP-seq signal at 10-bp resolution.
 
 <p align="center">
-  <img src="image/model.png" alt="Silencerseek model architecture" width="90%">
+  <img src="image/model.png" width="800" alt="CTCFseek model architecture">
 </p>
 
 <p align="center">
-  <strong>Figure 1. Deep learning architecture of Silencerseek.</strong>
+  <em>Figure 1. Deep learning architecture of CTCFseek.</em>
+</p>
+
+## Model performance
+
+The model was trained on K562 cells and evaluated 
+on held-out chromosomes (chr1, chr8, and chr21).
+
+| Metric | Performance |
+|--------|------------:|
+| AUPRC | 0.811 |
+| Pearson's r | 0.836 |
+
+### Cross-cell-type evaluation
+
+<p align="center">
+  <img src="image/CTCF_binding_prediction_HepG2_GM12878.png" width="900" alt="Cross-cell-type prediction">
+</p>
+
+<p align="center">
+  <em>Figure 2. CTCF binding prediction in HepG2 and GM12878 cells.</em>
 </p>
 
 
-## 7. Pretrained model
-
-The pretrained Silencerseek model is available in the `models/` directory:
-
-```text
-models/SilencerSeek_best_model.pth
-```
-
-The model checkpoint contains the trained PyTorch model parameters and can be loaded using the model architecture defined in:
-
-```text
-Silencerseek/model.py
-```
-
-The sequence preprocessing, model loading, prediction, and command-line interface are implemented in:
-
-```text
-Silencerseek/predict.py
-```
-
-The pretrained model can be used for prediction without additional model training.
-
-## 8. Model performance
-
-Silencerseek is designed to distinguish candidate silencers from non-silencer sequences.
-
-Model performance can be evaluated using the following classification metrics:
-
-- Area under the receiver operating characteristic curve (AUROC)
-- Area under the precision-recall curve (AUPRC)
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- Matthews correlation coefficient (MCC)
-
-Verified model performance results and independent validation datasets will be documented when available.
-
-Computational predictions should be interpreted as candidate silencer prioritization rather than experimental confirmation of silencer activity.
-
-## 9. Repository structure
-
-```text
-Silencerseek/
-├── Silencerseek/
-│   ├── __init__.py
-│   ├── _version.py
-│   ├── model.py
-│   └── predict.py
-├── models/
-│   └── SilencerSeek_best_model.pth
-├── examples/
-│   ├── example_regions.bed
-├── image/
-│   └── model.png
-├── README.md
-├── LICENSE
-├── setup.py
-├── pyproject.toml
-├── requirements.txt
-└── build.sh
-```
-
-## 10. Build the package
-
-Install the Python build package:
+## Tests and build
 
 ```bash
+python -m unittest discover -s tests
 python -m pip install build
-```
-
-Build Silencerseek:
-
-```bash
 bash build.sh
 ```
-
-Alternatively:
-
-```bash
-python -m build
-```
-
-The generated distribution files will be available in the `dist/` directory.
-
-The pretrained model checkpoint is distributed through the GitHub repository and is not automatically included in the Python wheel.
 
