@@ -1,3 +1,16 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "SilencerSeek"
+version = "0.1.0"
+description = "DNA sequence-based silencer prediction"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.0", "numpy", "pandas"]
+
+[project.scripts]
+SilencerSeek = "SilencerSeek.predict:main"
+
+[tool.setuptools.packages.find]
+include = ["SilencerSeek*"]
