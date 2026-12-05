@@ -19,7 +19,8 @@ The pretrained checkpoint is provided in `models/` in the repository. Keep its p
 ## Input data
 
 - Reference genome: FASTA, with chromosome names matching the ATAC bigWig. pyfaidx can generate a FASTA index.
-- ATAC-seq: CPM normalization and bigWig format. 
+- ATAC-seq: CPM normalization and bigWig format. ATAC-seq：BAM → 1 bp bigWig. bamCoverage -b ATAC.bam -o ATAC.cpm.bw \
+    --Offset 1 --binSize 1 --normalizeUsing CPM --ignoreForNormalization chrM
 - BED: headerless, tab-delimited, zero-based half-open chromosome/start/end, optionally a region ID. Use valid reference coordinates.
 - Model: `models/CTCFseek_atac_motif_best_model.pt`. Motif weights are embedded; no external JASPAR file is needed at inference.
 

@@ -290,8 +290,8 @@ def predict_genome(model_path, chroms, output_dir, fasta_path, atac_path, thresh
             sites = call_sites(p, threshold)
             for k, (s, e, j) in enumerate(sites, 1):
                 start, end = s * BIN, min(e * BIN, n)
-                bed.write(f"{c}\t{start}\t{end}\t{c}_site{k}\t{int(round(1000 * p[j]))}\t.\t{p[j]:.4f}"
-                          f"\t-1\t-1\t{j * BIN + BIN // 2 - start}\n")
+                bed.write(f"{c}\t{start}\t{end}\t{c}_site{k}\t{int(round(1000 * p[j]))}\t.\t{cpm[s:e].max():.3f}"
+                          f"\t-1\t-1\t{j * BIN + BIN // 2 - start}\n")   # col 5 = probability x 1000, col 7 = predicted CPM
             print(f"{c}: {len(sites)} predicted sites", flush=True)
     out_c.close()
     if bw is not None:
@@ -316,7 +316,8 @@ def main():
                         help='ATAC CPM bigWig of the target cell (bigwig/<cell>.atac.cpm.bw from 03_atac_bigwig.sh).')
     parser.add_argument('--threshold', type=float, default=None, help='Override the threshold stored in the model.')
     parser.add_argument('--batch-size', type=int, default=64)
-    parser.add_argument("-V", "--version",action="version",version="%(prog)s {}".format(__version__),help="Print version and exit")
+    parser.add_argument("-V", "--version", action="version", version="%(prog)s {}".format(__version__),
+                        help="Print version and exit")
     args = parser.parse_args()
     if args.input:
         predict(args.model, args.input, args.output, args.fasta, args.atac, args.threshold, args.batch_size)
