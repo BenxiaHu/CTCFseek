@@ -22,12 +22,12 @@ The pretrained checkpoint is provided in `models/` in the repository. Keep its p
 - ATAC-seq: CPM normalization and bigWig format. ATAC-seq：BAM → 1 bp bigWig. bamCoverage -b ATAC.bam -o ATAC.cpm.bw \
     --Offset 1 --binSize 1 --normalizeUsing CPM --ignoreForNormalization chrM
 - BED: headerless, tab-delimited, zero-based half-open chromosome/start/end, optionally a region ID. Use valid reference coordinates.
-- Model: `models/CTCFseek_atac_motif_best_model.pt`. Motif weights are embedded; no external JASPAR file is needed at inference.
+- Model: `models/CTCFseek_dna_atac_motif_best_model.pt`. Motif weights are embedded; no external JASPAR file is needed at inference.
 
 ## Predict selected regions
 
 ```bash
-CTCFseek --model models/CTCFseek_atac_motif_best_model.pt \
+CTCFseek --model models/CTCFseek_dna_atac_motif_best_model.pt \
   --input examples/example_regions.bed --fasta /path/hg38.fa \
   --atac /path/sample.atac.cpm.bw --output predictions.tsv
 ```
@@ -37,7 +37,7 @@ Output columns: chrom, start, end, peakid, probability (maximum bin probability)
 ## Predict chromosome-wide tracks
 
 ```bash
-CTCFseek --model models/CTCFseek_atac_motif_best_model.pt \
+CTCFseek --model models/CTCFseek_dna_atac_motif_best_model.pt \
   --chroms chr1,chr8,chr21 --fasta /path/hg38.fa \
   --atac /path/sample.atac.cpm.bw --output results --batch-size 16
 ```
