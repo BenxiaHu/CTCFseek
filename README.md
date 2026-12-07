@@ -18,7 +18,7 @@ The pretrained checkpoint is provided in `models/` in the repository. Keep its p
 
 ## Input data
 
-- Reference genome: FASTA, with chromosome names matching the ATAC bigWig. pyfaidx can generate a FASTA index.
+- Reference genome: FASTA, with chromosome names matching the ATAC bigWig. 
 - ATAC-seq: CPM normalization and bigWig format. ATAC-seq：BAM → 1 bp bigWig. bamCoverage -b ATAC.bam -o ATAC.cpm.bw \
     --Offset 1 --binSize 1 --normalizeUsing CPM --ignoreForNormalization chrM
 - BED: headerless, tab-delimited, zero-based half-open chromosome/start/end, optionally a region ID. Use valid reference coordinates.
@@ -44,20 +44,20 @@ CTCFseek --model models/CTCFseek_dna_atac_motif_best_model.pt \
   --atac /path/sample.atac.cpm.bw --output results --batch-size 16
 ```
 
-Use `--chroms all` for chr1–22 and chrX, or `--chroms test` for chr1, chr8, chr21. 
-Outputs are `pred_ctcf_cpm_10bp.bw` and `pred_ctcf_sites.narrowPeak`. 
-The bigWig omits zero intervals and merges adjacent equal values after rounding to two decimals. 
-The narrowPeak signalValue contains maximum predicted probability; pValue and qValue are unavailable (-1). 
-These are predictions, not experimental peak calls. 
+Use `--chroms all` for chr1–22 and chrX, or `--chroms test` for chr1, chr8, chr21.  
+Outputs are `pred_ctcf_cpm_10bp.bw` and `pred_ctcf_sites.narrowPeak`.  
+The bigWig omits zero intervals and merges adjacent equal values after rounding to two decimals.  
+The narrowPeak signalValue contains maximum predicted probability; pValue and qValue are unavailable (-1).  
+These are predictions, not experimental peak calls.  
 Whole-chromosome inference may require substantial RAM and GPU memory; reduce batch size for GPU memory constraints.
 
 ## CLI options
 
-`--model` and `--output` are required; 
-choose exactly one of `--input` and `--chroms`. 
-`--fasta` and `--atac` are required for genomic inference with the supplied checkpoint. 
-`--threshold` overrides the checkpoint threshold (~0.578448); 
-`--batch-size` defaults to 64. 
+`--model` and `--output` are required;  
+choose exactly one of `--input` and `--chroms`.  
+`--fasta` and `--atac` are required for genomic inference with the supplied checkpoint.  
+`--threshold` overrides the checkpoint threshold (~0.578448);  
+`--batch-size` defaults to 64.  
 `-V` prints the version. Sequence-only TSV (ID and sequence, no header) requires a separately trained no-ATAC model, which is not included.
 
 ## Model architecture and performance
