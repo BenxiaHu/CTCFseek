@@ -32,7 +32,9 @@ CTCFseek --model models/CTCFseek_dna_atac_motif_best_model.pt \
   --atac /path/sample.atac.cpm.bw --output predictions.tsv
 ```
 
-Output columns: chrom, start, end, peakid, probability (maximum bin probability), prediction (thresholded region call), n_sites, site_positions (zero-based summit coordinates), max_pred_cpm. Bins overlapping region boundaries are included. Example coordinates are illustrative, not validated binding sites.
+Output columns: chrom, start, end, peakid, probability (maximum bin probability), prediction (thresholded region call), n_sites, site_positions (zero-based summit coordinates), max_pred_cpm. Bins overlapping region boundaries are included. 
+
+Example coordinates are illustrative, not validated binding sites.
 
 ## Predict chromosome-wide tracks
 
@@ -42,11 +44,21 @@ CTCFseek --model models/CTCFseek_dna_atac_motif_best_model.pt \
   --atac /path/sample.atac.cpm.bw --output results --batch-size 16
 ```
 
-Use `--chroms all` for chr1–22 and chrX, or `--chroms test` for chr1, chr8, chr21. Outputs are `pred_ctcf_cpm_10bp.bw` and `pred_ctcf_sites.narrowPeak`. The bigWig omits zero intervals and merges adjacent equal values after rounding to two decimals. The narrowPeak signalValue contains maximum predicted probability; pValue and qValue are unavailable (-1). These are predictions, not experimental peak calls. Whole-chromosome inference may require substantial RAM and GPU memory; reduce batch size for GPU memory constraints.
+Use `--chroms all` for chr1–22 and chrX, or `--chroms test` for chr1, chr8, chr21. 
+Outputs are `pred_ctcf_cpm_10bp.bw` and `pred_ctcf_sites.narrowPeak`. 
+The bigWig omits zero intervals and merges adjacent equal values after rounding to two decimals. 
+The narrowPeak signalValue contains maximum predicted probability; pValue and qValue are unavailable (-1). 
+These are predictions, not experimental peak calls. 
+Whole-chromosome inference may require substantial RAM and GPU memory; reduce batch size for GPU memory constraints.
 
 ## CLI options
 
-`--model` and `--output` are required; choose exactly one of `--input` and `--chroms`. `--fasta` and `--atac` are required for genomic inference with the supplied checkpoint. `--threshold` overrides the checkpoint threshold (~0.578448); `--batch-size` defaults to 64. `-V` prints the version. Sequence-only TSV (ID and sequence, no header) requires a separately trained no-ATAC model, which is not included.
+`--model` and `--output` are required; 
+choose exactly one of `--input` and `--chroms`. 
+`--fasta` and `--atac` are required for genomic inference with the supplied checkpoint. 
+`--threshold` overrides the checkpoint threshold (~0.578448); 
+`--batch-size` defaults to 64. 
+`-V` prints the version. Sequence-only TSV (ID and sequence, no header) requires a separately trained no-ATAC model, which is not included.
 
 ## Model architecture and performance
 
