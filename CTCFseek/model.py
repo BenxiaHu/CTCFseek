@@ -2,6 +2,19 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+# 5000 bp in -> 5000 bp out (500 bins of 10 bp); there is no central crop.
+# Trained on K562 (ENCODE ATAC-seq + CTCF ChIP-seq, hg38) as runs/ctcf_v5_L5000.
+#   context comparison on the validation chromosomes (same architecture, only L changed):
+#     200 bp 0.7150 | 500 bp 0.7957 | 1 kb 0.8150 | 2 kb 0.8325 | 5 kb 0.8612 | 10 kb 0.8236
+#   K562 test chromosomes chr1/8/21: auPRC 0.8490 (0.9726 inside ATAC peaks), Pearson 0.8576,
+#   precision 0.812, recall 0.735; motif-only 0.3389, ATAC-only 0.1004, shuffled labels 0.0050.
+# Training-only settings (recorded here; not used for prediction):
+#   optimizer adam, lr 0.0028276593228640356, beta1 0.8817532613771907, beta2 0.9946664540462945,
+#   weight_decay 7.28714862754634e-05, batch 51 windows, grad_clip 2.281673501871077, scheduler cosine,
+#   warmup_steps 1000, binding_loss focal (gamma 0.5788591728433437), signal_loss mse,
+#   lam 1.011364315289672, w_ctcf 3.350880978868211, w_atac 2.1464878877369196, atac_dropout 0.19369523998461197,
+#   motif_set primary (JASPAR MA0139.2), motif_trainable True.
+
 class MotifScan1D(nn.Module):
     """JASPAR CTCF MA0139.2 (15 bp) as a convolution on both strands -> 2 channels, divided by the
     consensus score 'top'. Fine-tuned in training; weights and 'top' are loaded from the state_dict."""
@@ -12,6 +25,7 @@ class MotifScan1D(nn.Module):
 
     def forward(self, x):
         return self.conv(x) / self.top
+
 
 class DilatedResidualBlock1D(nn.Module):
     """x + Dropout(GELU(BatchNorm(Conv1d(x, kernel k, dilation d))))."""
@@ -25,10 +39,13 @@ class DilatedResidualBlock1D(nn.Module):
     def forward(self, x):
         return x + self.drop(self.act(self.norm(self.conv(x))))
 
+
 class CTCFSeek(nn.Module):
+    """Fully convolutional: the predicted region is exactly the input region, one value per 10 bp.
+    Bins near the window edge see zero padding instead of flanking DNA, which is what an isolated
+    fragment looks like; CTCFseek_v2.py drops them when it tiles a chromosome."""
     def __init__(self,
                  input_length=5000,
-                 output_length=1000,
                  bin_size=10,
                  n_filters=64,
                  first_kernel_size=25,
@@ -41,7 +58,8 @@ class CTCFSeek(nn.Module):
                  use_atac=True,
                  use_motif=True):
         super().__init__()
-        self.input_length, self.output_length, self.bin_size = input_length, output_length, bin_size
+        self.input_length = self.output_length = input_length      # output == input
+        self.bin_size = bin_size
         self.use_atac, self.use_motif = use_atac, use_motif
         self.motif_bank = MotifScan1D(n_motif_channels, motif_len)
         in_ch = 4 + int(use_atac) + n_motif_channels * int(use_motif)
@@ -58,7 +76,10 @@ class CTCFSeek(nn.Module):
 
     def forward(self, x, atac=None):
         """x: one-hot DNA (B, 4, L), N = all zeros; atac: ATAC CPM per bp (B, L), ignored if use_atac=False.
-        Returns binding logits (B, n_bins) and log1p(ChIP CPM) (B, n_bins) for the central output_length bp."""
+        L may be any multiple of bin_size (the network is fully convolutional).
+        Returns binding logits (B, L/10) and log1p(ChIP CPM) (B, L/10), covering the whole input."""
+        if x.shape[-1] % self.bin_size:
+            raise ValueError(f"input length {x.shape[-1]} is not a multiple of {self.bin_size}")
         parts = [x]
         if self.use_atac:
             parts.append(torch.log1p(atac.float()).unsqueeze(1))               # atac_transform = log1p
@@ -66,8 +87,4 @@ class CTCFSeek(nn.Module):
             parts.append(self.motif_bank(x))                                   # (B, 2, L)
         h = self.blocks(self.stem(torch.cat(parts, 1)))                        # (B, 64, L)
         t = F.avg_pool1d(h, self.bin_size).transpose(1, 2)                     # (B, L/10, 64)
-        k = self.output_length // self.bin_size
-        c0 = (t.shape[1] - k) // 2
-        t = t[:, c0:c0 + k]                                                    # central 100 bins
         return self.head_cls(t).squeeze(-1), self.head_sig(t).squeeze(-1)
-
