@@ -10,8 +10,8 @@ from ._version import __version__
 # of each window is kept, so every reported bin had at least `edge` bp of real flanking sequence.
 # --model: /models/CTCFseek_dna_atac_motif_best_model.pt (full checkpoint) or a state_dict (.pth).
 # Two options (choose one):
-#   (1) --input  : BED regions (chrom, start, end[, peakid]) or a two-column TSV (peakid, fasta)
-#                  -> --output is a TSV with one row per region/sequence
+#   (1) --input  : BED regions (chrom, start, end[, peakid]) or a two-column BED (peakid, fasta)
+#                  -> --output is a BED file with one row per region/sequence
 #   (2) --chroms : all (chr1-22, chrX) | test (chr1, chr8, chr21) | a list such as chr1,chr8
 #                  -> --output is a folder with pred_ctcf_cpm_10bp.bw and pred_ctcf_sites.narrowPeak
 #                     (narrowPeak col 5 = probability x 1000, col 7 = highest predicted CPM in the site)
@@ -205,7 +205,7 @@ def predict_regions(model, device, df, fasta_path, atac_path, threshold, edge, b
 
 
 def predict_sequences(model, device, df, threshold, batch_size=64):
-    """Two-column TSV (peakid, fasta) -> one row per sequence. Each sequence is scored at its own length
+    """Two-column BED (peakid, fasta) -> one row per sequence. Each sequence is scored at its own length
     (padded with N to a whole number of bins), which is exactly what the network computes for that
     sequence embedded in N: the padding of a convolution and an N base are the same all-zero column.
     The sequence therefore has no genomic context, as an isolated fragment does."""
@@ -240,7 +240,7 @@ def predict_sequences(model, device, df, threshold, batch_size=64):
 def predict(model_path, input_path, output_path, fasta=None, atac=None, threshold=None, edge=None,
             batch_size=64):
     """
-    Option 1. BED input (chrom, start, end[, peakid]) or two-column TSV (peakid, fasta) -> TSV.
+    Option 1. BED input (chrom, start, end[, peakid]) or two-column BED (peakid, fasta) -> BED.
     """
     df = pd.read_csv(input_path, sep='\t', header=None, comment='#')
     model, device, kind, thr = load_model(model_path)
@@ -263,7 +263,7 @@ def predict(model_path, input_path, output_path, fasta=None, atac=None, threshol
         print(f"dropping {e} bp at each side of every window (step {model.input_length - 2 * e} bp)")
         out = predict_regions(model, device, df, fasta, atac, threshold, e, batch_size)
     else:
-        raise SystemExit("Input must be BED (chrom, start, end, peakid) or a two-column TSV (peakid, fasta).")
+        raise SystemExit("Input must be BED (chrom, start, end, peakid) or a two-column BED (peakid, fasta).")
     out.to_csv(output_path, sep='\t', index=False)
     print(f"Wrote predictions to {os.path.abspath(output_path)}")
 
@@ -350,11 +350,11 @@ def main():
                         help='best_model.pt (full checkpoint) or a state_dict (.pth).')
     where = parser.add_mutually_exclusive_group(required=True)
     where.add_argument('--input', type=str,
-                       help='Option 1: BED (chrom, start, end, peakid) or two-column TSV (peakid, fasta).')
+                       help='Option 1: BED (chrom, start, end, peakid) or two-column BED (peakid, fasta).')
     where.add_argument('--chroms', type=str,
                        help='Option 2: all (chr1-22, chrX), test (chr1, chr8, chr21) or a list such as chr1,chr8.')
     parser.add_argument('--output', type=str, required=True,
-                        help='Option 1: output TSV file. Option 2: output folder.')
+                        help='Option 1: output BED file. Option 2: output folder.')
     parser.add_argument('--fasta', type=str, default=None, help='hg38 FASTA (needed for genomic input).')
     parser.add_argument('--atac', type=str, default=None,
                         help='ATAC CPM bigWig of the target cell (bigwig/<cell>.atac.cpm.bw).')
