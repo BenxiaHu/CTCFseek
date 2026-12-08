@@ -344,6 +344,16 @@ These previously reported binding-prediction metrics do not establish the accura
   <em>Figure 2. CTCF binding prediction in HepG2 and GM12878 cells.</em>
 </p>
 
+### ISM evaluation
+
+<p align="center">
+  <img src="image/CTCF_ISM.png" width="900" alt="ISM">
+</p>
+
+<p align="center">
+  <em>Figure 3. In silico mutagenesis.</em>
+</p>
+
 ## Tests and build
 
 ```bash
