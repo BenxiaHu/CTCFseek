@@ -325,12 +325,25 @@ CTCFseek integrates genomic DNA sequences, optional ATAC-seq accessibility signa
 
 ### Model performance
 
-The original ATAC-enabled model was trained on K562 cells and evaluated on held-out chromosomes (chr1, chr8, and chr21).
+The model was trained on K562 cells and evaluated on held-out chromosomes (chr1, chr8, and chr21).
 
-| Metric | Performance |
-|---|---:|
-| AUPRC | 0.811 |
-| Pearson's r | 0.836 |
+| Model | Metric | Performance |
+|---|---|---:|
+| DNA+ATAC+Motif | AUPRC | 0.8490 |
+| DNA+ATAC+Motif | Pearson's r | 0.8576 |
+| DNA+ATAC | AUPRC | 0.8440 |
+| DNA+ATAC | Pearson's r | 0.8492 |
+| DNA+Motif | AUPRC | 0.7586 |
+| DNA+Motif | Pearson's r | 0.7832 |
+
+The model was trained on K562 cells and evaluated on held-out chromosomes (chr1, chr8, and chr21) on HepG2 and GM12878.
+
+| Sample | Model | Metric | Performance |
+|---|---|---|---:|
+| HepG2 | DNA+ATAC+Motif | AUPRC | 0.751862 |
+| HepG2 | DNA+ATAC+Motif | Pearson's r | 0.792862 |
+| GM12878 | DNA+ATAC+Motif | AUPRC | 0.896777 |
+| GM12878 | DNA+ATAC+Motif | Pearson's r | 0.834667 |
 
 These previously reported binding-prediction metrics do not establish the accuracy of variant effects or de novo designs.
 
