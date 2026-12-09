@@ -36,6 +36,7 @@ CPU and CUDA are supported; CUDA is selected automatically when available. The c
 | Model | Inputs | Binding prediction | Variant analysis | De novo design |
 |---|---|---|---|---|
 | `CTCFseek_dna_atac_motif_best_model.pt` | DNA + ATAC + motif | Yes | Yes (SNVs only) | No |
+| `CTCFseek_dna_atac_best_model.pt` | DNA + ATAC | Yes | Yes | No |
 | `CTCFseek_dna_motif_best_model.pt` | DNA + motif | Yes | Yes | Yes |
 
 Use the appropriate trained checkpoint with `--model`. The examples below assume the checkpoints are available in `models/`; if a checkpoint is not distributed with the repository, supply its local path. Motif weights are embedded in the motif-enabled checkpoints; no external JASPAR file is needed during inference. The original ATAC-enabled model was trained on K562 (hg38).
