@@ -327,27 +327,52 @@ CTCFseek integrates genomic DNA sequences, optional ATAC-seq accessibility signa
 
 The model was trained on K562 cells and evaluated on held-out chromosomes (chr1, chr8, and chr21).
 
-| Model | Metric | Performance |
+| Model | AUPRC | Pearson's r |
 |---|---|---:|
-| DNA+ATAC+Motif | AUPRC | 0.8490 |
-| DNA+ATAC+Motif | Pearson's r | 0.8576 |
-| DNA+ATAC | AUPRC | 0.8440 |
-| DNA+ATAC | Pearson's r | 0.8492 |
-| DNA+Motif | AUPRC | 0.7586 |
-| DNA+Motif | Pearson's r | 0.7832 |
-
-The model was trained on K562 cells and evaluated on held-out chromosomes (chr1, chr8, and chr21) on HepG2 and GM12878.
-
-| Sample | Model | Metric | Performance |
-|---|---|---|---:|
-| HepG2 | DNA+ATAC+Motif | AUPRC | 0.751862 |
-| HepG2 | DNA+ATAC+Motif | Pearson's r | 0.792862 |
-| GM12878 | DNA+ATAC+Motif | AUPRC | 0.896777 |
-| GM12878 | DNA+ATAC+Motif | Pearson's r | 0.834667 |
-
-These previously reported binding-prediction metrics do not establish the accuracy of variant effects or de novo designs.
+| DNA+ATAC+Motif | 0.8490 | 0.8576 |
+| DNA+ATAC | 0.8440 | 0.8492 |
+| DNA+Motif | 0.7586 | 0.7832 |
 
 ### Cross-cell-type evaluation
+
+### Cross-cell-type performance
+
+The DNA+ATAC+Motif model trained on K562 was applied to HepG2 and
+GM12878 using ATAC-seq data from the corresponding target cell type.
+Performance was evaluated on both held-out chromosomes and all
+evaluated chromosomes.
+
+#### Held-out chromosomes
+
+Evaluation was restricted to chr1, chr8, and chr21, which were
+excluded from K562 model training and validation. This evaluation
+assesses generalization to both unseen cell types and unseen
+chromosomes.
+
+| Target cell type | Model | AUPRC | Pearson's r |
+|---|---|---:|---:|
+| HepG2 | DNA+ATAC+Motif | 0.747271 | 0.794579 |
+| GM12878 | DNA+ATAC+Motif | 0.896777 | 0.834667 |
+
+#### All chromosomes
+
+The same K562-trained model was also evaluated across all evaluated
+chromosomes (chr1-chr22 and chrX) in each target cell type.
+
+| Target cell type | Model | AUPRC | Pearson's r |
+|---|---|---:|---:|
+| HepG2 | DNA+ATAC+Motif | 0.751862 | 0.792862 |
+| GM12878 | DNA+ATAC+Motif | 0.902999 | 0.834021 |
+
+The all-chromosome evaluation summarizes performance across each
+target cell type's genome, including chromosomes used during K562
+training. The held-out-chromosome evaluation provides a separate
+assessment of generalization to unseen genomic regions.
+
+AUPRC measures bin-level CTCF binding classification performance.
+Pearson's r measures agreement between predicted and observed
+CTCF ChIP-seq signal.
+
 
 <p align="center">
   <img src="image/CTCF_binding_prediction_HepG2_GM12878.png" width="900" alt="Cross-cell-type prediction">
