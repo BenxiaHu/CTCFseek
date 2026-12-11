@@ -116,7 +116,7 @@ These are predictions, not experimental peak calls. Whole-chromosome inference m
 |---|---|---|
 | `--model` | Trained model checkpoint | Required |
 | `--input` | BED or two-column sequence BED | Choose one of `--input` and `--chroms` |
-| `--chroms` | Chromosome list, `all`, or `test` | Choose one of `--input` and `--chroms` |
+| `--chroms` | Chromosome list or `all` | Choose one of `--input` and `--chroms` |
 | `--output` | Output BED file or chromosome output directory | Required |
 | `--fasta` | Reference FASTA for genomic inference | None |
 | `--atac` | ATAC CPM bigWig for ATAC-enabled models | None |

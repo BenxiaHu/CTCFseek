@@ -12,7 +12,7 @@ from ._version import __version__
 # Two options (choose one):
 #   (1) --input  : BED regions (chrom, start, end[, peakid]) or a two-column BED (peakid, fasta)
 #                  -> --output is a BED file with one row per region/sequence
-#   (2) --chroms : all (chr1-22, chrX) | test (chr1, chr8, chr21) | a list such as chr1,chr8
+#   (2) --chroms : all (chr1-22, chrX) | a list such as chr1,chr8
 #                  -> --output is a folder with pred_ctcf_cpm_10bp.bw and pred_ctcf_sites.narrowPeak
 #                     (narrowPeak col 5 = probability x 1000, col 7 = highest predicted CPM in the site)
 # Genomic input needs --fasta (hg38.fa); models that use ATAC also need --atac (<cell>.atac.cpm.bw from 03).
@@ -22,7 +22,6 @@ BIN = 10                                           # output resolution (bp) -> 5
 EDGE_FRAC = 4                                      # default edge = INPUT_LENGTH // 4 = 1250 bp
 CPM_DECIMALS = 2                                   # bigWig: predicted CPM rounded to 0.01, equal neighbours merged
 MAIN_CHROMS = [f"chr{i}" for i in range(1, 23)] + ["chrX"]    # chromosomes used in training
-TEST_CHROMS = ["chr1", "chr8", "chr21"]                       # held out from K562 training and tuning
 TRAINED = {"L": 5000, "arch": "cnn", "n_filters": 64, "first_k": 25, "n_blocks": 9, "conv_k": 3,
            "dilation": "double", "act": "gelu", "norm": "batch", "pool": "avg", "head": "linear",
            "atac_transform": "log1p"}              # must match the CTCFSeek defaults
@@ -319,7 +318,7 @@ def predict_genome(model_path, chroms, output_dir, fasta_path, atac_path, thresh
     print(f"Threshold used: {threshold:.4f}; dropping {e} bp at each side of every window "
           f"(step {model.input_length - 2 * e} bp)")
     fasta, bw = open_inputs(model, fasta_path, atac_path)
-    chroms = MAIN_CHROMS if chroms == "all" else TEST_CHROMS if chroms == "test" else chroms.split(",")
+    chroms = MAIN_CHROMS if chroms == "all" else chroms.split(",")
     bad = [c for c in chroms if c not in fasta.keys() or (bw is not None and bw.chroms(c) != len(fasta[c]))]
     if bad:
         raise SystemExit(f"Missing from the FASTA, or a different length in the ATAC bigWig: {bad}")
@@ -352,7 +351,7 @@ def main():
     where.add_argument('--input', type=str,
                        help='Option 1: BED (chrom, start, end, peakid) or two-column BED (peakid, fasta).')
     where.add_argument('--chroms', type=str,
-                       help='Option 2: all (chr1-22, chrX), test (chr1, chr8, chr21) or a list such as chr1,chr8.')
+                       help='Option 2: all (chr1-22, chrX), or a list such as chr1,chr8.')
     parser.add_argument('--output', type=str, required=True,
                         help='Option 1: output BED file. Option 2: output folder.')
     parser.add_argument('--fasta', type=str, default=None, help='hg38 FASTA (needed for genomic input).')
